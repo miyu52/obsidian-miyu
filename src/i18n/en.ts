@@ -20,6 +20,19 @@ export const en = {
 	'settings.random-symbols.desc':
 		'Include ! @ # $ % ^ & ( ) - _ [ ] { } + =',
 
+	// Settings — Tab title (frontmatter)
+	'settings.section.frontmatter-title': 'Tab title',
+	'settings.frontmatter-property.name': 'Title property',
+	'settings.frontmatter-property.desc':
+		'Frontmatter property used as the tab title and the first tooltip line (for example name). Leave empty to keep native filenames.',
+	'settings.frontmatter-property.placeholder': 'e.g. name',
+
+	// Settings — Hover tooltip section
+	'settings.section.hover-path': 'Hover tooltip',
+	'settings.frontmatter-hover.name': 'Show vault-relative path',
+	'settings.frontmatter-hover.desc':
+		'Show the vault-relative path under the title when hovering a Markdown tab. Works without a title property; the first line then shows the native filename.',
+
 	// Settings — Pomodoro section
 	'settings.section.pomodoro': 'Pomodoro timer',
 	'settings.work-minutes.name': 'Work length',

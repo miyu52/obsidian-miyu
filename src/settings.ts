@@ -7,6 +7,11 @@ import {
 	normalizePomodoroSettings,
 	type PomodoroSettings,
 } from './features/pomodoro/settings';
+import {
+	DEFAULT_FRONTMATTER_TITLE_SETTINGS,
+	normalizeFrontmatterTitleSettings,
+	type FrontmatterTitleSettings,
+} from './features/frontmatter-title/settings';
 import { deepMerge } from './utils';
 
 export interface RandomFileSettings {
@@ -20,6 +25,7 @@ export interface RandomFileSettings {
 export interface MiyuSettings {
 	language: Locale;
 	randomFile: RandomFileSettings;
+	frontmatterTitle: FrontmatterTitleSettings;
 	pomodoro: PomodoroSettings;
 }
 
@@ -32,6 +38,7 @@ export const DEFAULT_SETTINGS: MiyuSettings = {
 		numbers: true,
 		symbols: false,
 	},
+	frontmatterTitle: { ...DEFAULT_FRONTMATTER_TITLE_SETTINGS },
 	pomodoro: { ...DEFAULT_POMODORO_SETTINGS },
 };
 
@@ -46,6 +53,9 @@ export function normalizeSettings(
 	return {
 		language: loaded?.language ?? DEFAULT_SETTINGS.language,
 		randomFile: deepMerge(DEFAULT_SETTINGS.randomFile, loaded?.randomFile),
+		frontmatterTitle: normalizeFrontmatterTitleSettings(
+			loaded?.frontmatterTitle,
+		),
 		pomodoro: normalizePomodoroSettings(loaded?.pomodoro),
 	};
 }

@@ -71,6 +71,14 @@ describe('normalizeSettings', () => {
 		);
 	});
 
+	it('merges frontmatterTitle settings', () => {
+		const s = normalizeSettings({
+			frontmatterTitle: { property: '  name ', hoverPath: true },
+		});
+		expect(s.frontmatterTitle.property).toBe('name');
+		expect(s.frontmatterTitle.hoverPath).toBe(true);
+	});
+
 	it('does not share arrays with DEFAULT_SETTINGS', () => {
 		const s = normalizeSettings(null);
 		s.pomodoro.records.push({ completedAt: 1, task: '', durationMs: 1000 });

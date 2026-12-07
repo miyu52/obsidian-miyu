@@ -893,4 +893,12 @@ If your plugin does not need CSS, delete this file.
 	color: var(--text-normal);
 }
 
+/* ============ Tab title (frontmatter) ============ */
+
+/* 标签页悬停提示：标题与库内路径两行左对齐，长路径不至于居中折行 */
+.tooltip.miyu-tab-tooltip {
+	text-align: start;
+	max-width: 480px;
+}
+
 

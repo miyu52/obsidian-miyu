@@ -7,10 +7,15 @@ import {
 import { t, type I18nKey } from './i18n';
 import type { MiyuFeature } from './features/types';
 import { randomFileFeature } from './features/random-file';
+import { frontmatterTitleFeature } from './features/frontmatter-title';
 import { pomodoroFeature, type PomodoroManager } from './features/pomodoro';
 
 /** 全部功能模块（注册表驱动：init → registerCommands → destroy）。 */
-const FEATURES: MiyuFeature[] = [randomFileFeature, pomodoroFeature];
+const FEATURES: MiyuFeature[] = [
+	randomFileFeature,
+	frontmatterTitleFeature,
+	pomodoroFeature,
+];
 
 export default class MiyuPlugin extends Plugin {
 	settings!: MiyuSettings;

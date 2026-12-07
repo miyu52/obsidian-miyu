@@ -19,6 +19,19 @@ export const zhCN: I18nDictionary = {
 	'settings.random-symbols.name': '符号',
 	'settings.random-symbols.desc': '包含 ! @ # $ % ^ & ( ) - _ [ ] { } + =',
 
+	// 设置 — 标签页标题
+	'settings.section.frontmatter-title': '标签页标题',
+	'settings.frontmatter-property.name': '标题属性',
+	'settings.frontmatter-property.desc':
+		'用作标签页标题与悬停第一行的 frontmatter 属性（例如 name）。留空则保持原生文件名。',
+	'settings.frontmatter-property.placeholder': '例如 name',
+
+	// 设置 — 悬停提示
+	'settings.section.hover-path': '悬停提示',
+	'settings.frontmatter-hover.name': '显示库内相对路径',
+	'settings.frontmatter-hover.desc':
+		'悬停 Markdown 标签页时，在标题下方显示库内相对路径。标题属性为空时也能生效，此时第一行显示原生文件名。',
+
 	// 设置 — 番茄钟
 	'settings.section.pomodoro': '番茄钟',
 	'settings.work-minutes.name': '工作时长',

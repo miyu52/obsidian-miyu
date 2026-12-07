@@ -36,6 +36,11 @@ src/
 └── features/
     ├── types.ts             # MiyuFeature interface (feature module contract)
     ├── random-file.ts       # Feature: generate note with random name
+    ├── frontmatter-title/   # Feature: tab title from frontmatter (+ hover path)
+    │   ├── index.ts         # frontmatterTitleFeature (MiyuFeature) + settings UI
+    │   ├── settings.ts      # FrontmatterTitleSettings + defaults + normalize
+    │   ├── title.ts         # Pure title/tooltip formatting (unit-tested)
+    │   └── tab-titles.ts    # TabTitleController: updateHeader patch + refresh/restore
     └── pomodoro/            # Feature: pomodoro timer (multi-file, see below)
         ├── index.ts         # pomodoroFeature (MiyuFeature) + PomodoroManager assembly
         ├── types.ts         # ALL shared data models (single source of truth)
@@ -152,7 +157,31 @@ Follow the pomodoro feature as the reference structure.
   - All charsets disabled → shows localized error notice
 - **Source:** `src/features/random-file.ts`, `src/utils.ts`
 
-### 2. Pomodoro timer (refactored)
+### 2. Tab title (frontmatter)
+
+- **Behavior:** for Markdown tabs, display a configured frontmatter property
+  instead of the filename. The same value is the first line of the tab hover
+  tooltip; missing/empty values fall back to the native filename.
+- **Settings:** `frontmatterTitle.property` (text input; empty = disabled).
+- **Value rules:** string/number shown as-is; arrays joined with `, `;
+  booleans/objects/empty values fall back to the original filename; whitespace
+  is collapsed. Top-level, case-sensitive key lookup.
+- **Refresh:** `metadataCache` changed/resolved, vault rename, workspace
+  layout-change, settings changes, layout ready.
+- **Source:** `src/features/frontmatter-title/` (see architecture above)
+
+### 3. Hover path
+
+- **Behavior:** append the vault-relative path as a second line in the tab hover
+  tooltip. Deliberately independent of the title feature: when `property` is
+  empty the first line stays the native filename; when set it is the title value.
+- **Settings:** `frontmatterTitle.hoverPath` (toggle, default off; always
+  available — it is NOT disabled when `property` is empty).
+- **Scope:** Markdown tabs only. Non-Markdown views keep the native tooltip.
+- **Source:** same `TabTitleController` (`tab-titles.ts`) — both features share
+  one `updateHeader` patch so they never compete over the same tab DOM.
+
+### 4. Pomodoro timer (refactored)
 
 - **Commands:** ids `toggle-timer`, `toggle-timer-panel`, `reset-timer`, `toggle-mode`
 - **View:** `miyu-timer-view` in the right sidebar (unique ID so it coexists
@@ -170,15 +199,16 @@ Follow the pomodoro feature as the reference structure.
   (Timer / Notification / Task / Daily goal / Files sections) +
   in-panel quick settings (gear button).
 - **Data model:** all shared types live in `src/features/pomodoro/types.ts`.
-  Settings are nested: `MiyuSettings.randomFile` / `MiyuSettings.pomodoro`
+  Settings are nested: `MiyuSettings.randomFile` / `MiyuSettings.frontmatterTitle` /
+  `MiyuSettings.pomodoro`
   (see Settings reference below).
 - **Source:** `src/features/pomodoro/` (see architecture above)
 
 ## Settings reference
 
 All settings live in `MiyuSettings` (see `src/settings.ts`). Feature settings
-are **namespaced under their feature** (`randomFile`, `pomodoro`) — new
-features must follow the same pattern.
+are **namespaced under their feature** (`randomFile`, `frontmatterTitle`,
+`pomodoro`) — new features must follow the same pattern.
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
@@ -188,6 +218,8 @@ features must follow the same pattern.
 | `randomFile.lowercase` | `boolean` | `false` | Include lowercase |
 | `randomFile.numbers` | `boolean` | `true` | Include numbers |
 | `randomFile.symbols` | `boolean` | `false` | Include symbols |
+| `frontmatterTitle.property` | `string` | `''` | Frontmatter key used as the tab title and the first hover line ('' = disabled) |
+| `frontmatterTitle.hoverPath` | `boolean` | `false` | Append the vault-relative path as a second hover line on Markdown tabs (independent of `property`) |
 | `pomodoro.workMinutes` | `number` | `25` | Work session minutes |
 | `pomodoro.breakMinutes` | `number` | `5` | Break minutes (0 = no breaks) |
 | `pomodoro.autoStartNext` | `boolean` | `false` | Auto-start next session |
@@ -246,6 +278,43 @@ Testing notes:
 > - Encounter a gotcha or Obsidian API quirk
 > - Add a pattern that future features should follow
 > - Find a better way to do something
+
+### 2026-12-08 — Tab title from frontmatter
+
+- **The tab title is not a view property:** Obsidian 1.12 `WorkspaceLeaf.updateHeader()`
+  writes `getDisplayText()` (markdown = filename) into
+  `.workspace-tab-header-inner-title` and the same text into the tab header's
+  `aria-label` (native hover tooltip, 300ms delay, truncated to 100 chars).
+  `tabHeaderEl` / `tabHeaderInnerTitleEl` / `updateHeader` are NOT in the official
+  d.ts (`getDisplayText` is), so the controller narrows the type locally and
+  guards `typeof updateHeader === 'function'`.
+- **Patch `updateHeader`, apply after the original:** every Obsidian-driven header
+  refresh (open/switch/rename/pin/layout restore) first resets the native text and
+  `aria-label`; a single prototype wrapper then re-applies the frontmatter title.
+  Unload restores the prototype and calls the original method for every leaf, so
+  disabling the plugin leaves no custom titles behind.
+- **Tooltips support newlines:** `.tooltip` uses `white-space: pre-wrap`, so the
+  title and vault-relative path are one
+  `setTooltip(tabHeaderEl, "title\npath", { delay: 300, classes: ['miyu-tab-tooltip'] })`.
+  `.tooltip.miyu-tab-tooltip` (styles.css) only widens/left-aligns it. Obsidian
+  does not remove `data-tooltip-classes` when later setting a plain tooltip; the
+  controller removes it when the feature is off.
+- **Deferred tabs:** read the file path from `leaf.getViewState().state.file`, not
+  `leaf.view.file` — background tabs may still be a `DeferredView`.
+- **Startup metadata:** `metadataCache` may not be indexed yet when the plugin
+  loads; tabs first show the filename fallback, then refresh on
+  `metadataCache.on('resolved')` / `layout-change`. Hover still works immediately.
+- **Feature split (important):** the title line (tab + hover first line) belongs
+  to the title feature; the path line is a separate toggle.
+  `frontmatterTitle.hoverPath` is intentionally NOT gated on `property` — with no
+  title property the first line is `getDisplayText()` and the path is still
+  appended. Settings therefore use two separate headings ("Tab title" / "Hover
+  tooltip"), and the toggle stays enabled when the property is empty.
+- **Scope:** tabs only (root + sidebar Markdown leaves). The inline title, file
+  explorer, quick switcher, mobile drawer labels and popout windows are NOT
+  rewritten — an intentional scope decision (inline title is an editable rename
+  control). The hover path applies to Markdown tabs only; non-Markdown views keep
+  the native tooltip. `frontmatterTitle` values are not parsed as Markdown/links.
 
 ### 2026-08-03 — Architecture refactor (data models + registry + i18n + tests)
 
